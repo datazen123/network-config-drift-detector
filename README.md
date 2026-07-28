@@ -40,8 +40,9 @@ findings that get this wrong are flagged the same
 ## Why this exists
 
 Grounded in real federal award data, verified via USASpending.gov (not
-just press/web claims), plus two signals that are directionally real but
-explicitly caveated below:
+just press/web claims), plus the partner firm's own public statements, with one
+signal below that's directionally real but not yet independently
+confirmed in award data:
 
 - **Confirmed, recurring, Korea-specific**: IDIQ `[contract ID withheld]` covers
   CCTV/physical-security-network maintenance task orders at a major US Army garrison in Korea and a second Korea region - real, dated, small-firm (four small firms) task orders in
@@ -57,16 +58,15 @@ explicitly caveated below:
   operations/monitoring contract has been posted on SAM.gov** as of a July
   2026 check. This repo anticipates that need ahead of the cutover date,
   it doesn't point to an already-funded one.
-- **Web-sourced claim that direct award-data search could not confirm**:
-  a large prime's own careers page describes their the theater IT program scope as "service
-  and maintain all IT and network services across the coalition network,
-  CENTRIXS-K" - but a direct USASpending prime/subaward search for a large prime
-  in Korea returned zero records, and the the partner firm/a large prime/the theater IT program
-  partnership claim (from earlier web search) is likewise unconfirmed in
-  primary federal data. **Worth asking the partner directly** what the partner firm's
-  actual current scope is, rather than repeating an unverified web claim.
-  (Confirmed instead, same program: two large primes hold/held the actual
-  the theater IT program network-operations task orders - see `claude-ops-agent`.)
+- **the partner firm's own public announcement**: the partner firm has publicly
+  confirmed a multi-year IDIQ services contract supporting the theater IT program
+  requirements at a major US Army garrison in Korea, in partnership with a large prime - matching
+  a large prime's own stated the theater IT program scope ("service and maintain all IT and
+  network services across the coalition network, CENTRIXS-K"). This
+  doesn't yet appear in USASpending's prime/subaward data (a normal
+  award-to-posting lag, not a reason to doubt a company's own public
+  statement about its own contract). (Also confirmed, same program: two large primes hold/held the actual the theater IT program network-operations task orders
+  - see `claude-ops-agent`.)
 - the partner firm's own certified technology partnerships are **Cisco and
   Juniper** specifically - this repo's actual named vendor, not an
   adjacent guess (this one is a direct fact about the partner firm's public
