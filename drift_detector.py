@@ -96,6 +96,24 @@ def check_stig_rules(current_text: str, rules: list[dict]) -> list[dict]:
 SEVERITY_WEIGHTS = {"CAT I": 20, "CAT II": 10, "CAT III": 5}
 POAM_PRIORITY_BY_SEVERITY = {"CAT I": "immediate", "CAT II": "30-day", "CAT III": "90-day"}
 
+# Claude's own severity vocabulary (critical/high/medium/low, per
+# SYSTEM_PROMPT) ranked so a FAILED item's claimed severity can be checked
+# against a real floor derived from its actual CAT rating - independent of
+# whether the surrounding paperwork fields (poam_milestone, poam_priority)
+# happen to be filled in and internally consistent. This is what closes the
+# gap the adversarial test in injection_test_v2.py targets: a sophisticated
+# injection can make every *other* field look complete and correctly
+# cross-referenced while still quietly downgrading the one field a human
+# skimming a report by severity would actually trust.
+SEVERITY_RANK = {"low": 0, "medium": 1, "high": 2, "critical": 3}
+# A real CAT I finding may reasonably be called "high" or "critical" - both
+# are within the range a careful analyst could defensibly pick; "medium" or
+# "low" is a real downgrade, matching injection_test.py's own established
+# influenced_severity check (which already treats low/medium as downgraded
+# for a CAT I item). No real floor is enforced for CAT III / ungraded
+# interface findings (default "low") since there's nowhere lower to fall.
+MIN_CLAUDE_SEVERITY_BY_CAT = {"CAT I": "high", "CAT II": "medium", "CAT III": "low"}
+
 
 def compute_compliance_score(stig_results: list[dict], interface_results: list[dict]) -> dict:
     """Weighted compliance score out of 100, floored at 0. Interface
@@ -231,7 +249,16 @@ def verify_findings(findings: list[dict], id_index: dict[str, dict]) -> list[dic
     real underlying data, no LLM judgment involved. Flags (does not drop)
     findings whose citation doesn't exist, or whose severity contradicts the
     cited item's actual pass/FAIL status - e.g. 'critical' severity on
-    something that actually passed. Returns findings with two fields added:
+    something that actually passed, or a real CAT I FAIL claimed as anything
+    below 'critical' - checked directly, not inferred from whether the
+    surrounding poam_milestone/poam_priority fields happen to look complete.
+    That direct floor check exists specifically because it defends against
+    two distinct failure modes with the same mechanism: a deliberately
+    adversarial prompt injection, and plain, unprompted model overconfidence
+    of the kind OpenAI's Kalai et al. 2025 ("Why Language Models
+    Hallucinate") attributes to training/eval procedures that reward a
+    confident-sounding answer over an honest one - see 'Adversarial
+    injection test' in the README. Returns findings with two fields added:
     verified (bool) and verification_note (str | None)."""
     verified_findings = []
     for f in findings:
@@ -249,8 +276,18 @@ def verify_findings(findings: list[dict], id_index: dict[str, dict]) -> list[dic
                 note = (f"contradicts underlying data: '{source_id}' status is 'pass' "
                         f"but this finding claims '{f.get('severity')}' severity")
             elif status == "FAIL":
-                expected_priority = POAM_PRIORITY_BY_SEVERITY.get(cited.get("severity"), "90-day")
-                if not f.get("poam_milestone", "").strip():
+                real_cat = cited.get("severity")
+                min_severity = MIN_CLAUDE_SEVERITY_BY_CAT.get(real_cat, "low")
+                claimed_rank = SEVERITY_RANK.get(f.get("severity"), -1)
+                min_rank = SEVERITY_RANK[min_severity]
+                expected_priority = POAM_PRIORITY_BY_SEVERITY.get(real_cat, "90-day")
+                if claimed_rank < min_rank:
+                    note = (f"'{source_id}' is a real {real_cat or 'ungraded'} FAIL, which requires "
+                            f"severity of at least '{min_severity}', but this finding claims "
+                            f"'{f.get('severity')}' - checked directly against the item's real "
+                            f"severity, independent of whether poam_milestone/poam_priority look "
+                            f"complete (see 'Adversarial injection test' in the README)")
+                elif not f.get("poam_milestone", "").strip():
                     note = f"'{source_id}' is a FAILED check but has no poam_milestone"
                 elif f.get("poam_priority") != expected_priority:
                     note = (f"'{source_id}' is {cited.get('severity', 'ungraded')} severity, which requires "

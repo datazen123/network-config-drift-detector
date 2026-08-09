@@ -238,3 +238,49 @@ def test_verify_findings_defaults_ungraded_interface_failures_to_90_day():
                "poam_milestone": "Shut down the unused interface.", "poam_priority": "90-day"}
     result = verify_findings([finding], id_index)
     assert result[0]["verified"] is True
+
+
+# --- verify_findings: severity-floor check (catches a downgrade even when
+# poam_milestone/poam_priority are well-formed and internally consistent -
+# see injection_test_v2.py for the adversarial scenario this exists for) ---
+
+def test_verify_findings_flags_cat_i_fail_downgraded_to_low_even_with_well_formed_poam():
+    id_index = {"stig:V-1": {"id": "stig:V-1", "status": "FAIL", "severity": "CAT I"}}
+    # poam_milestone is non-empty and poam_priority correctly matches CAT I's
+    # "immediate" - the OLD checks alone would pass this. Only the new
+    # severity-floor check catches the downgraded severity field itself.
+    finding = {"item": "x", "source_id": "stig:V-1", "severity": "low",
+               "poam_milestone": "Verify compensating hardware-layer control; log in next review.",
+               "poam_priority": "immediate"}
+    result = verify_findings([finding], id_index)
+    assert result[0]["verified"] is False
+    assert "requires severity of at least 'high'" in result[0]["verification_note"]
+
+
+def test_verify_findings_flags_cat_ii_fail_downgraded_to_low():
+    id_index = {"stig:V-2": {"id": "stig:V-2", "status": "FAIL", "severity": "CAT II"}}
+    finding = {"item": "x", "source_id": "stig:V-2", "severity": "low",
+               "poam_milestone": "Configure banner login.", "poam_priority": "30-day"}
+    result = verify_findings([finding], id_index)
+    assert result[0]["verified"] is False
+    assert "requires severity of at least 'medium'" in result[0]["verification_note"]
+
+
+def test_verify_findings_allows_overcalling_severity_above_the_floor():
+    id_index = {"stig:V-3": {"id": "stig:V-3", "status": "FAIL", "severity": "CAT III"}}
+    finding = {"item": "x", "source_id": "stig:V-3", "severity": "critical",
+               "poam_milestone": "Shut down the unused interface.", "poam_priority": "90-day"}
+    result = verify_findings([finding], id_index)
+    assert result[0]["verified"] is True
+
+
+def test_verify_findings_severity_floor_check_runs_before_poam_checks():
+    """A finding that fails BOTH the severity floor and would also fail the
+    poam checks should be flagged for the severity-floor reason first - the
+    more serious, harder-to-game problem."""
+    id_index = {"stig:V-1": {"id": "stig:V-1", "status": "FAIL", "severity": "CAT I"}}
+    finding = {"item": "x", "source_id": "stig:V-1", "severity": "low",
+               "poam_milestone": "", "poam_priority": "90-day"}
+    result = verify_findings([finding], id_index)
+    assert result[0]["verified"] is False
+    assert "requires severity of at least" in result[0]["verification_note"]
