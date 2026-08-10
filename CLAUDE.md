@@ -16,14 +16,18 @@ checks citations resolve and don't contradict the underlying pass/FAIL
 status or severity-to-POA&M-priority mapping, with one bounded correction
 pass.
 
-**Status (2026-07-27)**: 31/31 tests passing (including Hypothesis
+**Status (2026-08-10)**: 62/62 tests passing (including Hypothesis
 property-based tests proving the compliance score stays in [0,100] and
 never increases when a passing check flips to FAIL), live-verified. Every
 STIG rule now carries its real CAT I/II/III severity and real CCI/NIST
 800-53 control ID (verified against cyber.trackr.live - two secondary
 sources disagreed on one rule's severity during verification, resolved
 against the primary source). CI runs pytest + bandit (non-blocking on
-low-severity findings).
+low-severity findings). `self_consistency_check.py` now also runs
+discrete semantic entropy (Farquhar et al., *Nature* 2024) over each
+finding's sampled explanation text, in `semantic_entropy.py` - see
+README "Self-consistency check" for the live-measured result (default
+samples bumped 3->5 per the paper's own guidance).
 
 ## Non-negotiable discipline this whole portfolio follows
 

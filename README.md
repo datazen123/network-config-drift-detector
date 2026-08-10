@@ -275,31 +275,73 @@ python remediate_and_rescan.py
 [Wang, Wei, Schuurmans, Le, Chi, Narang, Chowdhery, Zhou, "Self-Consistency
 Improves Chain of Thought Reasoning in Language Models"](https://arxiv.org/abs/2203.11171)
 (ICLR 2023) [6] to the severity-assignment call above: instead of trusting one
-sample, it calls the same prompt 3 times against the identical payload,
+sample, it calls the same prompt 5 times against the identical payload,
 then deterministically majority-votes the severity for each finding - code
 decides the consensus, not Claude.
 
-**Actual measured result** (3 samples, 15 citable diff/STIG/interface
+**Actual measured result** (5 samples, 15 citable diff/STIG/interface
 items in the payload):
 
 | Metric | Result |
 |---|---|
-| Findings present in all 3 samples | 5/11 |
-| Severity agreement among those 5 | 5/5 (100%) |
+| Findings present in all 5 samples | 6/10 |
+| Severity agreement among those 6 | 4/6 (67%) |
 
-Reported honestly rather than re-running for a cleaner number: the real
-inconsistency here isn't severity judgment - when a finding shows up in
-every sample, its severity is completely stable (5/5 agreement). The
-inconsistency is in *coverage*. The two STIG failures and the interface
-failure - the checks with an explicit, code-computed pass/FAIL status -
-were always written up as their own findings, every sample. The two new
-ACL lines (the vendor-access remark and the actual `permit tcp any...`
-rule) were also always covered, both consistently rated critical. What
-varied: whether the *removal* of `service password-encryption` and
-`login block-for` got written up as their own separate diff-level
-findings, or folded into the explanation of the STIG failure they
-directly caused - a reasonable stylistic choice either way, not a factual
-disagreement.
+Reported honestly rather than re-running for a cleaner number: coverage
+varies run to run (which diff lines get written up as their own finding
+vs. folded into another finding's explanation is a reasonable stylistic
+choice, not a factual disagreement), and this run also had one genuine
+severity split (`stig:V-215668`: critical/high/high/critical/critical) -
+a real CAT I STIG rule where Claude's severity call wobbled between the
+rule's own listed severity and a slightly softer read, worth knowing
+about even though the majority consensus (critical) was still correct.
+
+### Semantic entropy over the explanation text
+
+Severity is a fixed enum, so exact-match majority voting is already the
+right tool for it - but the free-text `explanation` Claude writes for
+each finding is not: wording varies sample to sample even when severity
+doesn't. `self_consistency_check.py` also runs
+[Farquhar, Kossen, Kuhn, Gal, "Detecting hallucinations in large language
+models using semantic entropy"](https://www.nature.com/articles/s41586-024-07421-0)
+(*Nature* 630, 625-630, 2024) [22] over each finding's sampled
+explanations: Claude itself clusters the explanations by shared meaning
+(temperature 0, one clustering call per finding), and `semantic_entropy.py`
+computes discrete Shannon entropy over the resulting cluster sizes - 0
+bits means every sample's explanation clustered together (fully
+consistent reasoning), higher means the *meaning* of the explanation
+varied across samples, not just its wording. This is the paper's
+"discrete" semantic entropy variant (cluster counts, no token
+log-probabilities) - the right choice here since the Anthropic Messages
+API this repo's `llm_client.py` wraps doesn't expose per-token
+probabilities; see `semantic_entropy.py`'s docstring for the two
+adaptations made from the paper's exact procedure, stated plainly rather
+than assumed.
+
+**Actual measured result, same run:**
+
+| Metric | Result |
+|---|---|
+| Findings with zero semantic entropy | 4/9 (44%) |
+
+The clearest case in this run: `diff:4` and `diff:7` both had
+**unanimous severity across all 5 samples** (`low` and `medium`
+respectively) yet still showed real semantic entropy (1.371 bits, 3
+meaning-clusters out of 5 samples each) - exactly the gap this technique
+is meant to surface. Severity agreement alone doesn't mean Claude's
+underlying reasoning was stable; here it wasn't, even though the label
+was.
+
+**In plain terms:** `diff:4` got rated "low" risk, five separate times
+in a row. If you only look at that word, it's a clean, confident-looking
+result. But the paragraph explaining *why* it's low risk - the part a
+person actually reads to understand and act on the finding - came out
+different enough, across those same 5 runs, that grouping the 5
+explanations by what they actually said produced 3 distinct groups, not
+1. The severity word is what shows up on a scorecard; the explanation is
+what a person reads. A steady label doesn't guarantee a steady story
+underneath it, and here it didn't. Read `self_consistency_result.json`
+after a run for the full per-finding breakdown.
 
 ```bash
 python self_consistency_check.py [--samples N]
@@ -544,7 +586,12 @@ to 100, that the as-found 65/100 result stays reproducible unchanged,
 and that the out-of-scope ACL rule is left untouched.
 `test_injection_test.py` covers the adversarial-fixture setup
 logic offline. `test_self_consistency_check.py` covers the majority-vote
-aggregation logic offline:
+aggregation logic offline. `test_semantic_entropy.py` and
+`test_semantic_entropy_properties.py` cover the discrete semantic entropy
+math and the meaning-cluster response parsing/fallback offline - the
+Claude-judged clustering call itself (`cluster_by_meaning()`) isn't
+mocked, matching this repo's existing convention of only live-verifying
+API-calling code, never in pytest:
 
 ```bash
 pip install -r requirements-dev.txt
@@ -705,6 +752,10 @@ https://www.dmi-ida.org/knowledge-base-detail/AI-Strategy-DOW-Memo -
 see also ExecutiveGov, "Pete Hegseth Introduces War Department Strategy
 to Accelerate AI Adoption."
 https://www.executivegov.com/articles/dow-ai-adoption-strategy-hegseth
+
+[22] Farquhar, Kossen, Kuhn, Gal, "Detecting hallucinations in large
+language models using semantic entropy," *Nature* 630, 625-630, 2024.
+https://www.nature.com/articles/s41586-024-07421-0
 
 [↑ Back to top](#network-config-drift-detector)
 
