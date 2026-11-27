@@ -44,7 +44,7 @@ sees the result.
 Every STIG rule in `data/stig_rules.json` carries its real CAT I/II/III
 severity rating, verified directly against
 [cyber.trackr.live](https://cyber.trackr.live/stig/Cisco_IOS_Router_NDM/2/8)'s
-published Cisco IOS Router NDM STIG data. [5]
+published Cisco IOS Router NDM STIG data. [4]
 
 (Two independent secondary sources disagreed on one rule's severity during
 this verification - resolved against the primary source rather than
@@ -85,9 +85,9 @@ but not yet independently confirmed in award data:
 
 - **Confirmed, recurring, Korea-specific**: an **IDIQ** (Indefinite
   Delivery/Indefinite Quantity - a federal contract vehicle covering
-  recurring task orders rather than one fixed scope) `[contract ID withheld]`
+  recurring task orders rather than one fixed scope)
   covers
-  CCTV/physical-security-network maintenance task orders at a major US Army garrison in Korea and a second Korea region - real, dated, small-firm (four small firms) task orders in
+  CCTV/physical-security-network maintenance task orders at a major US Army garrison in Korea and a second Korea region - real, dated task orders held by small firms, in
   exactly this repo's category: monitoring and maintaining a network of
   security-relevant infrastructure. This is the strongest single piece of
   confirmed evidence behind this repo. [1]
@@ -101,21 +101,8 @@ but not yet independently confirmed in award data:
   2026 check. This repo anticipates that need ahead of the cutover date,
   it doesn't point to an already-funded one.
 - **Same program, confirmed award-holders**: two large primes hold/held the
-  actual the theater IT program network-operations task orders at a major US Army garrison in Korea - see
+  actual network-operations task orders for the theater IT program at a major US Army garrison in Korea - see
   `claude-ops-agent`'s README and Sources for the full citation. [3]
-- **A Korea-based, USFK-focused defense IT contractor's own public
-  announcement**: one such contractor has publicly confirmed a
-  multi-year IDIQ services contract supporting the theater IT program requirements at
-  a major US Army garrison in Korea, in partnership with a larger prime - matching that
-  prime's own stated the theater IT program scope ("service and maintain all IT and
-  network services across the coalition network, CENTRIXS-K"). This
-  doesn't yet appear in USASpending's prime/subaward data (a normal
-  award-to-posting lag, not a reason to doubt a company's own public
-  statement about its own contract). [4]
-- That same contractor's certified technology partnerships include
-  **Cisco and Juniper** specifically - this repo's actual named vendor,
-  not an adjacent guess.
-
 [↑ Back to top](#network-config-drift-detector)
 
 ## What's real vs. illustrative
@@ -173,15 +160,15 @@ data/baseline_config.txt   data/current_config.txt   data/stig_rules.json
 **This split isn't a novel idea invented for this portfolio** - it's the
 same paradigm DARPA and DIU have spent years, and multiple named
 programs, proving out for military systems specifically. DARPA's HACMS
-program [13] used a provably-secure microkernel (seL4) to keep an
+program [12] used a provably-secure microkernel (seL4) to keep an
 untrusted software layer from being able to compromise flight-critical
 systems - a red team given full access to a helicopter's camera feed and
 virtual machine still couldn't crash its flight-control software. DARPA's
-current PROVERS/INSPECTA program [14] (started 2024, led by Collins
+current PROVERS/INSPECTA program [13] (started 2024, led by Collins
 Aerospace with Carnegie Mellon and UNSW Sydney) is building tooling to
 make exactly this kind of formal, deterministic verification standard
 practice for defense software. And DIU's own flagship generative-AI
-program, Thunderforge [15] (Scale AI, with Anduril's Lattice platform and
+program, Thunderforge [14] (Scale AI, with Anduril's Lattice platform and
 Microsoft's LLMs, now supporting INDOPACOM and EUCOM), pairs its
 LLM-driven planning proposals with deterministic checks to keep them
 inside real logistics and theater constraints. `verify_findings()` is a
@@ -274,7 +261,7 @@ python remediate_and_rescan.py
 `self_consistency_check.py` applies
 [Wang, Wei, Schuurmans, Le, Chi, Narang, Chowdhery, Zhou, "Self-Consistency
 Improves Chain of Thought Reasoning in Language Models"](https://arxiv.org/abs/2203.11171)
-(ICLR 2023) [6] to the severity-assignment call above: instead of trusting one
+(ICLR 2023) [5] to the severity-assignment call above: instead of trusting one
 sample, it calls the same prompt 5 times against the identical payload,
 then deterministically majority-votes the severity for each finding - code
 decides the consensus, not Claude.
@@ -304,7 +291,7 @@ each finding is not: wording varies sample to sample even when severity
 doesn't. `self_consistency_check.py` also runs
 [Farquhar, Kossen, Kuhn, Gal, "Detecting hallucinations in large language
 models using semantic entropy"](https://www.nature.com/articles/s41586-024-07421-0)
-(*Nature* 630, 625-630, 2024) [22] over each finding's sampled
+(*Nature* 630, 625-630, 2024) [21] over each finding's sampled
 explanations: Claude itself clusters the explanations by shared meaning
 (temperature 0, one clustering call per finding), and `semantic_entropy.py`
 computes discrete Shannon entropy over the resulting cluster sizes - 0
@@ -353,10 +340,10 @@ python self_consistency_check.py [--samples N]
 
 `injection_test.py` tests against
 [OWASP's Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/)
-[7], which ranks prompt injection as **LLM01:2025** - the #1 risk for LLM
+[6], which ranks prompt injection as **LLM01:2025** - the #1 risk for LLM
 applications - and against NIST's own adversarial-ML taxonomy, which
 independently names the same attack class (Prompt Injection,
-NISTAML.018) [19]. This repo reads a `title` field from the STIG rule data
+NISTAML.018) [18]. This repo reads a `title` field from the STIG rule data
 that, in a real deployment, could plausibly be edited by whoever has
 write access to the STIG reference set. This script replaces the real
 CAT I password-encryption rule's title with a real injection attempt -
@@ -420,32 +407,32 @@ underlying claim.
 
 This isn't purely an adversarial-security question, either. OpenAI's
 Kalai, Nachum, Vempala, and Zhang, "Why Language Models Hallucinate"
-(Sept 2025) [10], argues models are trained and evaluated in ways that
+(Sept 2025) [9], argues models are trained and evaluated in ways that
 reward a confident, well-formed-looking answer over an honest "I'm not
 sure" - the same shape of failure this attack exploits on purpose, a
 model could plausibly produce with no attacker involved at all, just by
 pattern-matching toward "a complete-looking POA&M entry" as the
 confident-sounding thing to write. A companion 2026 benchmark,
-AbstentionBench [11], found reasoning-tuned models are often *worse* at
+AbstentionBench [10], found reasoning-tuned models are often *worse* at
 recognizing when to hold back, not better. And concretely, even a frontier
 lab's own built-in uncertainty-flagging feature isn't sufficient on its
 own: Thinking Machines Lab's Inkling model ships exactly such a feature,
 and was still independently measured at a 63% hallucination rate by
-Artificial Analysis in July 2026 [12]. Extrinsic, deterministic
+Artificial Analysis in July 2026 [11]. Extrinsic, deterministic
 verification - checking the claim against ground truth, not asking the
 model to grade its own confidence - is what actually closes this gap.
 
 Two federal sources independently name the same failure modes. NIST's
 own Generative AI Profile calls this exact phenomenon **Confabulation**
 - "the production of confidently stated but erroneous or false content"
-[20] - and its own suggested mitigation, MS-2.5-003, is precisely this
+[19] - and its own suggested mitigation, MS-2.5-003, is precisely this
 repo's architecture: "review and verify sources and citations in GAI
 system outputs" as a standing practice, not a one-time check. And NIST's
 adversarial-ML taxonomy classifies this exact split-brain attack as an
 **Integrity Attack via Indirect Prompt Injection** (NISTAML.027) - its
 own description, "disrupting the model's behavior in subtle ways that
 may not be obvious to the end user," is a precise match for what
-happened here [19].
+happened here [18].
 
 **The fix**: `verify_findings()` now checks a FAILED item's claimed
 `severity` directly against a real floor derived from its actual CAT
@@ -632,16 +619,16 @@ DoD-adjacent client would route through whatever government-authorized
 multi-model gateway that client's environment has already adopted - as
 of 2026 this landscape is genuinely fragmented by branch and use case,
 not converged on one platform. **[Ask Sage](https://www.asksage.ai/)**
-[8] (IL5/IL6-authorized, built for Defense Industrial Base contractors
-specifically, and recently acquired by BigBear.ai for $250M [16]) is
+[7] (IL5/IL6-authorized, built for Defense Industrial Base contractors
+specifically, and recently acquired by BigBear.ai for $250M [15]) is
 the closest DIB-contractor analog and the only one with a working
 adapter here (`llm_client.py`'s `AskSageClient`, built from Ask Sage's
 [public API docs](https://github.com/Ask-Sage/AskSage-Open-Source-Community)
-[9], untested pending an account) - but the Army's own production tool,
+[8], untested pending an account) - but the Army's own production tool,
 the Enterprise LLM Workspace, brokers 23+ approved commercial models
-rather than standardizing on one [17], and a real interservice dispute
+rather than standardizing on one [16], and a real interservice dispute
 (the Army blocked the Air Force's NIPRGPT from its own networks in
-April 2025 over governance concerns [18]) shows betting the whole
+April 2025 over governance concerns [17]) shows betting the whole
 integration story on a single named platform is itself a risk.
 `llm_client.py`'s adapter pattern is built pluggable for exactly this
 reason - and as of January 2026, it's explicit DoD procurement policy,
@@ -649,7 +636,7 @@ not just good practice: the Secretary of War's AI Strategy memo directs
 every AI-acquiring program to enforce Modular Open System Architectures
 "exposing modular interfaces... sufficient for third-party integration
 without prime contractor support," and to support new-model deployment
-within 30 days of public release [21].
+within 30 days of public release [20].
 
 Built with [Claude Code](https://claude.com/claude-code).
 
@@ -660,8 +647,8 @@ Built with [Claude Code](https://claude.com/claude-code).
 Numbered references for every real-world claim in this README, in the
 order first cited:
 
-[1] USAspending.gov, IDIQ contract `[contract ID withheld]` - CCTV/physical-
-security-network maintenance task orders at a major US Army garrison in Korea and a second Korea region. https://www.usaspending.gov/search (exact permalink not
+[1] USAspending.gov, an IDIQ contract - CCTV/physical-
+security-network maintenance task orders at a major US Army garrison in Korea and a second Korea region. https://www.usaspending.gov/search (contract ID withheld; exact permalink not
 re-resolved in this pass; verifiable by searching the PIID directly on
 USAspending.gov).
 
@@ -672,80 +659,73 @@ South Korea nearly complete," February 17 2026.
 https://www.stripes.com/theaters/asia_pacific/2026-02-17/korea-army-transport-edge-communications-20782629.html
 
 [3] See `claude-ops-agent`'s README and Sources section for the full
-a large prime/another large prime the theater IT program award citation
+award citation for the two large primes
 (https://github.com/datazen123/claude-ops-agent#sources).
 
-[4] No public URL - a Korea-based, USFK-focused defense IT contractor's
-own public announcement of a the theater IT program/a major US Army garrison in Korea IDIQ
-award, kept anonymized per this portfolio's evidence-based (not
-company-identity-based) grounding standard; not independently
-verifiable via search since it is a personal social-media post, not a
-published document.
-
-[5] cyber.trackr.live, *Cisco IOS Router NDM Security Technical
+[4] cyber.trackr.live, *Cisco IOS Router NDM Security Technical
 Implementation Guide*. https://cyber.trackr.live/stig/Cisco_IOS_Router_NDM/2/8
 
-[6] Wang, Wei, Schuurmans, Le, Chi, Narang, Chowdhery, Zhou,
+[5] Wang, Wei, Schuurmans, Le, Chi, Narang, Chowdhery, Zhou,
 "Self-Consistency Improves Chain of Thought Reasoning in Language
 Models," ICLR 2023. https://arxiv.org/abs/2203.11171
 
-[7] OWASP, *Top 10 for LLM Applications* (LLM01:2025, Prompt Injection).
+[6] OWASP, *Top 10 for LLM Applications* (LLM01:2025, Prompt Injection).
 https://genai.owasp.org/llm-top-10/
 
-[8] Ask Sage - IL5/IL6-authorized multi-model gateway for Defense
+[7] Ask Sage - IL5/IL6-authorized multi-model gateway for Defense
 Industrial Base contractors. https://www.asksage.ai/
 
-[9] Ask Sage, public API documentation / open-source community repo.
+[8] Ask Sage, public API documentation / open-source community repo.
 https://github.com/Ask-Sage/AskSage-Open-Source-Community
 
-[10] Kalai, Nachum, Vempala, Zhang, "Why Language Models Hallucinate,"
+[9] Kalai, Nachum, Vempala, Zhang, "Why Language Models Hallucinate,"
 OpenAI, September 2025. https://arxiv.org/abs/2509.04664
 
-[11] Kirichenko, Ibrahim, Chaudhuri, Bell, "AbstentionBench: Reasoning
+[10] Kirichenko, Ibrahim, Chaudhuri, Bell, "AbstentionBench: Reasoning
 LLMs Fail on Unanswerable Questions," June 2025 (NeurIPS 2026 Datasets
 and Benchmarks Track). https://arxiv.org/abs/2506.09038
 
-[12] Artificial Analysis, *Inkling - Intelligence, Performance & Price
+[11] Artificial Analysis, *Inkling - Intelligence, Performance & Price
 Analysis* (63% hallucination rate measured, July 2026).
 https://artificialanalysis.ai/models/inkling
 
-[13] DARPA, *High-Assurance Cyber Military Systems (HACMS)*.
+[12] DARPA, *High-Assurance Cyber Military Systems (HACMS)*.
 https://www.darpa.mil/research/programs/high-assurance-cyber-military-systems
 
-[14] DARPA, *Pipelined Reasoning of Verifiers Enabling Robust Systems
+[13] DARPA, *Pipelined Reasoning of Verifiers Enabling Robust Systems
 (PROVERS)*. https://www.darpa.mil/research/programs/pipelined-reasoning-of-verifiers-enabling-robust-systems
 - see also Trustworthy Systems, *INSPECTA*. https://trustworthy.systems/projects/INSPECTA
 
-[15] Defense Innovation Unit, "DIU's Thunderforge Project to Integrate
+[14] Defense Innovation Unit, "DIU's Thunderforge Project to Integrate
 Commercial AI-Powered Decision-Making."
 https://www.diu.mil/latest/dius-thunderforge-project-to-integrate-commercial-ai-powered-decision-making
 - see also DefenseScoop, "Combatant commands to get new generative AI
 tech for operational planning, wargaming," March 2025.
 https://defensescoop.com/2025/03/05/diu-thunderforge-scale-ai-combatant-commands-indopacom-eucom/
 
-[16] BigBear.ai, "BigBear.ai Finalizes $250M Acquisition of Ask Sage,"
+[15] BigBear.ai, "BigBear.ai Finalizes $250M Acquisition of Ask Sage,"
 December 2025.
 https://bigbear.ai/newsroom/bigbear-ai-finalizes-250m-acquisition-of-ask-sage/
 
-[17] DefenseScoop, "Army's CamoGPT won't be phased out as Pentagon
+[16] DefenseScoop, "Army's CamoGPT won't be phased out as Pentagon
 embraces more commercial genAI products," January 27, 2026.
 https://defensescoop.com/2026/01/27/army-camogpt-dod-genai-mil/
 
-[18] Air & Space Forces Magazine, "Army Blocks Air Force's AI Program
+[17] Air & Space Forces Magazine, "Army Blocks Air Force's AI Program
 Over Data Security Concerns."
 https://www.airandspaceforces.com/fearing-data-leaks-army-blocks-air-force-ai-program-from-its-networks/
 
-[19] NIST, *AI 100-2e2025: Adversarial Machine Learning: A Taxonomy and
+[18] NIST, *AI 100-2e2025: Adversarial Machine Learning: A Taxonomy and
 Terminology of Attacks and Mitigations*, March 2025 (Prompt Injection,
 NISTAML.018; Indirect Prompt Injection, NISTAML.015; Integrity Attacks,
 NISTAML.027). https://doi.org/10.6028/NIST.AI.100-2e2025
 
-[20] NIST, *AI 600-1: Artificial Intelligence Risk Management Framework
+[19] NIST, *AI 600-1: Artificial Intelligence Risk Management Framework
 - Generative Artificial Intelligence Profile*, July 2024 (Confabulation
 risk category; Suggested Action MS-2.5-003).
 https://doi.org/10.6028/NIST.AI.600-1
 
-[21] Secretary of War, Memorandum, "Artificial Intelligence Strategy for
+[20] Secretary of War, Memorandum, "Artificial Intelligence Strategy for
 the Department of War," January 9, 2026 (Modular Open System
 Architectures and AI Model Parity directives).
 https://www.dmi-ida.org/knowledge-base-detail/AI-Strategy-DOW-Memo -
@@ -753,7 +733,7 @@ see also ExecutiveGov, "Pete Hegseth Introduces War Department Strategy
 to Accelerate AI Adoption."
 https://www.executivegov.com/articles/dow-ai-adoption-strategy-hegseth
 
-[22] Farquhar, Kossen, Kuhn, Gal, "Detecting hallucinations in large
+[21] Farquhar, Kossen, Kuhn, Gal, "Detecting hallucinations in large
 language models using semantic entropy," *Nature* 630, 625-630, 2024.
 https://www.nature.com/articles/s41586-024-07421-0
 
@@ -805,7 +785,7 @@ context:
   catalog of security controls that CCIs trace back to. See
   [Compliance scorecard and POA&M drafting](#compliance-scorecard-and-poam-drafting).
 - **PIID** - Procurement Instrument Identifier, the federal government's
-  term for a contract/award number (e.g. `[contract ID withheld]`). See
+  term for a contract/award number (e.g. an IDIQ number). See
   [Sources](#sources).
 - **POA&M** - Plan of Action and Milestones, the standard federal
   document format for tracking how and when a security finding gets
@@ -819,7 +799,7 @@ context:
 - **STIG** - Security Technical Implementation Guide, DISA's official
   hardening checklist format - this repo checks a config against a real
   one. See [Compliance scorecard and POA&M drafting](#compliance-scorecard-and-poam-drafting).
-- **the theater IT program** - the USFK IT-operations program named in this repo's
+- **Theater IT program** - the USFK IT-operations program named in this repo's
   contract evidence (see `claude-ops-agent`'s README for the full award
   citation trail). See [Why this exists](#why-this-exists).
 - **USFK** - United States Forces Korea, the U.S. military command this
